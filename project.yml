@@ -1,0 +1,43 @@
+name: PhotoSync
+options:
+  bundleIdPrefix: com.pendive
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+
+targets:
+  PhotoSync:
+    type: application
+    platform: iOS
+    sources: [PhotoSync]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pendive.photosync
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_CFBundleDisplayName: PhotoSync
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: PhotoSync reads the photos in your chosen dates so it can copy them to your pendrive.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+
+  PhotoSyncTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [PhotoSyncTests]
+    dependencies:
+      - target: PhotoSync
+
+schemes:
+  PhotoSync:
+    build:
+      targets:
+        PhotoSync: all
+        PhotoSyncTests: [test]
+    test:
+      targets: [PhotoSyncTests]
