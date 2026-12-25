@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_indigo">#2A1B6E</color>
+    <color name="brand_violet">#6C3BFF</color>
+
+    <style name="Theme.PhotoSync" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/brand_indigo</item>
+        <item name="android:colorAccent">@color/brand_violet</item>
+        <item name="android:windowBackground">@color/brand_indigo</item>
+    </style>
+</resources>

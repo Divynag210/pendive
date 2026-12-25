@@ -2,6 +2,8 @@
 
 iPhone app that copies the photos and videos taken between two dates to a pendrive.
 
+The Android version is in [android/](android/README.md).
+
 ## What it does
 
 - Pick a **From** and **To** date (use the same day twice for a single day).
