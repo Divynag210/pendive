@@ -5,8 +5,12 @@ plugins {
 
 android {
     namespace = "com.pendive.photosync"
-    // Android 17.
-    compileSdk = 37
+    // Android 17, with the minor SDK release the newest Compose libraries need.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.pendive.photosync"
