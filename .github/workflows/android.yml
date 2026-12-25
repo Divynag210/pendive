@@ -35,8 +35,12 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -E '^e: |error:|Error:|What went wrong|^> |FAILED' build.log | head -n 30 |
-            while read -r line; do echo "::error::$line"; done
+          # Compiler and lint errors, then Gradle's explanation, as one message.
+          REASON=$({ grep -E '^e: |Error:' build.log | head -n 20
+                     grep -A 30 'What went wrong' build.log | grep -v '^\* Try' | head -n 30; } || true)
+          # Annotations take line breaks as %0A.
+          REASON=${REASON//'%'/'%25'}
+          echo "::error::${REASON//$'\n'/%0A}"
 
       - name: Check the APK against the privacy policy and Android rules
         shell: bash
