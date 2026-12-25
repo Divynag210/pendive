@@ -4,11 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.material.MaterialTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -33,7 +33,7 @@ import kotlin.math.sin
 @Composable
 fun HeroIllustration(syncing: Boolean, modifier: Modifier = Modifier) {
     val speed by rememberUpdatedState(if (syncing) 0.75f else 0.22f)
-    var time by remember { mutableStateOf(0f) }
+    var time by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         var last = withFrameNanos { it }
         while (true) {
@@ -60,7 +60,7 @@ fun HeroIllustration(syncing: Boolean, modifier: Modifier = Modifier) {
 
         val track = Path().apply {
             moveTo(start.x, start.y)
-            quadraticBezierTo(control.x, control.y, end.x, end.y)
+            quadraticTo(control.x, control.y, end.x, end.y)
         }
         drawPath(
             track,
@@ -180,7 +180,7 @@ private fun DrawScope.drawPhotoCard(center: Offset, unit: Float, degrees: Float,
 /** Circular progress with a colour sweep. */
 @Composable
 fun ProgressRing(fraction: Float, modifier: Modifier = Modifier) {
-    val track = MaterialTheme.colors.onSurface.copy(alpha = 0.08f)
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     Canvas(modifier) {
         val stroke = size.minDimension * 0.09f
         val arc = Size(size.width - stroke, size.height - stroke)

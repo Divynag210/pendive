@@ -21,30 +21,38 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Card
-import androidx.compose.material.LinearProgressIndicator
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Surface
-import androidx.compose.material.Switch
-import androidx.compose.material.SwitchDefaults
-import androidx.compose.material.Text
-import androidx.compose.material.TextButton
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pendive.photosync.AccessLevel
 import com.pendive.photosync.MediaItem
 import com.pendive.photosync.MediaLibrary
 import com.pendive.photosync.Preset
@@ -71,8 +80,30 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+/** Chooses between the consent notice, the privacy policy and the app itself. */
 @Composable
-fun MainScreen(model: SyncViewModel) {
+fun AppScreen(model: SyncViewModel, onDecline: () -> Unit) {
+    var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    when {
+        showPrivacy -> PrivacyScreen(
+            canForget = model.consented && !model.syncing,
+            onForget = {
+                model.forgetEverything()
+                showPrivacy = false
+            },
+            onClose = { showPrivacy = false }
+        )
+        !model.consented -> ConsentScreen(
+            onAccept = model::accept,
+            onDecline = onDecline,
+            onReadPolicy = { showPrivacy = true }
+        )
+        else -> MainScreen(model, onPrivacy = { showPrivacy = true })
+    }
+}
+
+@Composable
+private fun MainScreen(model: SyncViewModel, onPrivacy: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     SideEffect { view.keepScreenOn = model.syncing }
@@ -92,10 +123,11 @@ fun MainScreen(model: SyncViewModel) {
         }
     }
 
-    Surface(color = MaterialTheme.colors.background, modifier = Modifier.fillMaxSize()) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column {
+            Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Indigo))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Header(model.syncing)
+                Header(model.syncing, onPrivacy)
                 Column(
                     Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -105,8 +137,9 @@ fun MainScreen(model: SyncViewModel) {
                         model.syncing -> SyncingCard(model)
                         model.result != null -> ResultCard(model)
                         else -> {
-                            if (!model.hasAccess) {
+                            if (model.access != AccessLevel.FULL) {
                                 AccessCard(
+                                    partial = model.access == AccessLevel.PARTIAL,
                                     onAllow = { askAccess.launch(MediaLibrary.permissions) },
                                     onSettings = { openSettings(context) }
                                 )
@@ -133,7 +166,7 @@ private fun openSettings(context: Context) {
 }
 
 @Composable
-private fun Header(syncing: Boolean) {
+private fun Header(syncing: Boolean, onPrivacy: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -141,7 +174,16 @@ private fun Header(syncing: Boolean) {
             .background(HeaderBrush)
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        Text("PhotoSync", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "PhotoSync",
+                Modifier.weight(1f),
+                color = Color.White,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Black
+            )
+            TextButton(onClick = onPrivacy) { Text("Privacy", color = Color.White) }
+        }
         Text("Your memories, safe on a pendrive", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
         HeroIllustration(syncing, Modifier.fillMaxWidth().height(150.dp).padding(top = 8.dp))
     }
@@ -151,7 +193,8 @@ private fun Header(syncing: Boolean) {
 private fun Panel(content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = MaterialTheme.shapes.medium,
-        elevation = 3.dp,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         // Animated inside the card, so the card's shadow is not clipped.
@@ -170,7 +213,7 @@ private fun Muted(text: String, modifier: Modifier = Modifier) {
         text,
         modifier,
         fontSize = 13.sp,
-        color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     )
 }
 
@@ -187,12 +230,15 @@ private fun Notice(text: String) {
 }
 
 @Composable
-private fun AccessCard(onAllow: () -> Unit, onSettings: () -> Unit) {
+private fun AccessCard(partial: Boolean, onAllow: () -> Unit, onSettings: () -> Unit) {
     Panel {
-        Title("Allow photo access")
-        Muted("PhotoSync needs to read your photos to copy them. Choose Allow all, not only some.")
+        Title(if (partial) "Only selected items" else "Allow photo access")
+        Muted(
+            if (partial) "You shared only some photos, so only those can be synced."
+            else "PhotoSync needs access to copy your photos by date. You can share all of them or only some."
+        )
         Row {
-            TextButton(onClick = onAllow) { Text("Allow") }
+            TextButton(onClick = onAllow) { Text(if (partial) "Change selection" else "Allow") }
             TextButton(onClick = onSettings) { Text("Open settings") }
         }
     }
@@ -208,7 +254,7 @@ private fun DatesCard(model: SyncViewModel) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val today = LocalDate.now()
-            for (preset in Preset.values()) {
+            for (preset in Preset.entries) {
                 Chip(preset.label, selected = preset.range(today) == model.from to model.to) {
                     model.choosePreset(preset)
                 }
@@ -228,7 +274,7 @@ private fun DatesCard(model: SyncViewModel) {
             Switch(
                 checked = model.includeVideos,
                 onCheckedChange = model::chooseVideos,
-                colors = SwitchDefaults.colors(checkedThumbColor = Violet, checkedTrackColor = Violet)
+                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Violet)
             )
         }
         if (model.hasAccess) Matches(model.matches)
@@ -238,7 +284,7 @@ private fun DatesCard(model: SyncViewModel) {
 @Composable
 private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     val brush: Brush =
-        if (selected) ActionBrush else SolidColor(MaterialTheme.colors.primary.copy(alpha = 0.12f))
+        if (selected) ActionBrush else SolidColor(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
     Box(
         Modifier
             .clip(RoundedCornerShape(50))
@@ -250,7 +296,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
             label,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            color = if (selected) Color.White else MaterialTheme.colors.primary
+            color = if (selected) Color.White else MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -263,12 +309,12 @@ private fun DateTile(label: String, date: LocalDate, modifier: Modifier, onClick
     Column(
         modifier
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colors.primary.copy(alpha = 0.08f))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colors.primary)
+        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Text(date.dayOfMonth.toString(), fontSize = 34.sp, fontWeight = FontWeight.Black)
         Text(monthYear.format(date), fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Muted(weekday.format(date))
@@ -293,9 +339,9 @@ private fun Matches(matches: List<MediaItem>?) {
         LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
         return
     }
-    val count by animateIntAsState(matches.size, tween(500))
+    val count by animateIntAsState(matches.size, tween(500), label = "count")
     Row(Modifier.padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
-        Text("$count", fontSize = 28.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colors.primary)
+        Text("$count", fontSize = 28.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
         Muted(
             if (matches.isEmpty()) "  items in these dates"
             else "  items · ${formatBytes(matches.sumOf { it.sizeBytes })}",
@@ -322,14 +368,14 @@ private fun Matches(matches: List<MediaItem>?) {
 
 @Composable
 private fun Thumbnail(item: MediaItem, modifier: Modifier) {
-    val context = LocalContext.current
+    val context = LocalContext.current.applicationContext
     val bitmap by produceState(MediaLibrary.cachedThumbnail(item), item.uri) {
         value = withContext(Dispatchers.IO) { MediaLibrary.loadThumbnail(context, item) }
     }
     Box(
         modifier
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colors.primary.copy(alpha = 0.15f)),
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
         contentAlignment = Alignment.Center
     ) {
         bitmap?.let {
@@ -364,9 +410,10 @@ private fun DriveCard(model: SyncViewModel, onChoose: () -> Unit) {
         val free = drive?.freeBytes
         val total = drive?.totalBytes
         if (free != null && total != null && total > 0) {
+            val used = 1f - free.toFloat() / total
             LinearProgressIndicator(
-                progress = 1f - free.toFloat() / total,
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(8.dp).clip(RoundedCornerShape(50)),
+                progress = { used },
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(8.dp),
                 color = Teal
             )
             Muted("${formatBytes(free)} free of ${formatBytes(total)}", Modifier.padding(top = 6.dp))
@@ -388,7 +435,11 @@ private fun SyncingCard(model: SyncViewModel) {
     val progress = model.progress
     val total = progress?.total ?: 0
     val done = progress?.done ?: 0
-    val fraction by animateFloatAsState(if (total == 0) 0f else done.toFloat() / total, tween(400))
+    val fraction by animateFloatAsState(
+        if (total == 0) 0f else done.toFloat() / total,
+        tween(400),
+        label = "progress"
+    )
 
     Panel {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -455,6 +506,7 @@ private fun BottomAction(model: SyncViewModel, onAllow: () -> Unit, onChoose: ()
     Box(
         Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .padding(16.dp)
             .height(58.dp)
             .clip(RoundedCornerShape(50))

@@ -1,6 +1,7 @@
 package com.pendive.photosync
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,16 +17,23 @@ import java.time.LocalDate
 
 data class SyncResult(val success: Boolean, val title: String, val detail: String)
 
+/** Raise this when the notice changes in a way people must accept again. */
+private const val CONSENT_VERSION = 1
+
 class SyncViewModel(application: Application) : AndroidViewModel(application) {
     private val context get() = getApplication<Application>()
+    private val settings = application.getSharedPreferences("consent", Context.MODE_PRIVATE)
 
+    /** Nothing in the library is read until this is true. */
+    var consented by mutableStateOf(settings.getInt("version", 0) >= CONSENT_VERSION)
+        private set
     var from: LocalDate by mutableStateOf(LocalDate.now())
         private set
     var to: LocalDate by mutableStateOf(LocalDate.now())
         private set
     var includeVideos by mutableStateOf(true)
         private set
-    var hasAccess by mutableStateOf(false)
+    var access by mutableStateOf(AccessLevel.NONE)
         private set
     /** null while the library is being counted. */
     var matches: List<MediaItem>? by mutableStateOf(null)
@@ -44,13 +52,37 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
     private var countJob: Job? = null
     private var syncJob: Job? = null
 
+    val hasAccess: Boolean get() = access != AccessLevel.NONE
+
+    fun accept() {
+        settings.edit().putInt("version", CONSENT_VERSION).apply()
+        consented = true
+        refresh()
+    }
+
+    fun forgetEverything() {
+        if (syncing) return
+        countJob?.cancel()
+        settings.edit().clear().apply()
+        DriveFolder.forget(context)
+        MediaLibrary.forget()
+        consented = false
+        drive = null
+        matches = null
+        result = null
+        progress = null
+        error = null
+    }
+
     fun refresh() {
-        hasAccess = MediaLibrary.hasAccess(context)
+        if (!consented) return
+        access = MediaLibrary.accessLevel(context)
         recount()
         viewModelScope.launch { refreshDrive() }
     }
 
     suspend fun refreshDrive() {
+        if (!consented) return
         drive = withContext(Dispatchers.IO) {
             DriveFolder.remembered(context)?.let {
                 runCatching { DriveFolder.describe(context, it) }.getOrNull()
@@ -101,7 +133,7 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
     private fun recount() {
         countJob?.cancel()
         matches = null
-        if (!hasAccess) return
+        if (!consented || !hasAccess) return
         countJob = viewModelScope.launch {
             matches = try {
                 find()
@@ -116,7 +148,7 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
 
     fun start() {
         val target = drive ?: return
-        if (syncing) return
+        if (syncing || !consented) return
         syncing = true
         progress = null
         result = null

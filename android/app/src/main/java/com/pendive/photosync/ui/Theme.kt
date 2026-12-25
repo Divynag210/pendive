@@ -2,10 +2,10 @@ package com.pendive.photosync.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Shapes
-import androidx.compose.material.darkColors
-import androidx.compose.material.lightColors
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -18,11 +18,13 @@ val Mint = Color(0xFF7CF5E4)
 val Amber = Color(0xFFFFB547)
 val Coral = Color(0xFFFF6B7A)
 
-val HeaderBrush = Brush.linearGradient(listOf(Indigo, Violet, Teal))
+// Solid indigo along the top edge, so it meets the status bar without a seam.
+val HeaderBrush = Brush.verticalGradient(0f to Indigo, 0.6f to Violet, 1f to Teal)
 val ActionBrush = Brush.horizontalGradient(listOf(Violet, Color(0xFF3D7BFF), Teal))
 
-private val Light = lightColors(
+private val Light = lightColorScheme(
     primary = Violet,
+    onPrimary = Color.White,
     secondary = Teal,
     background = Color(0xFFF4F2FC),
     surface = Color.White,
@@ -30,8 +32,9 @@ private val Light = lightColors(
     onSurface = Color(0xFF1B1636)
 )
 
-private val Dark = darkColors(
+private val Dark = darkColorScheme(
     primary = Color(0xFFA48BFF),
+    onPrimary = Color(0xFF1B1636),
     secondary = Teal,
     background = Color(0xFF100D20),
     surface = Color(0xFF1C1833),
@@ -42,7 +45,7 @@ private val Dark = darkColors(
 @Composable
 fun PhotoSyncTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colors = if (isSystemInDarkTheme()) Dark else Light,
+        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
         shapes = Shapes(
             small = RoundedCornerShape(12.dp),
             medium = RoundedCornerShape(22.dp),

@@ -118,6 +118,14 @@ class DriveFolder(private val resolver: ContentResolver, private val treeUri: Ur
                 .edit().putString(KEY, uri.toString()).apply()
         }
 
+        /** Gives back access to the chosen folder and forgets it. Files stay. */
+        fun forget(context: Context) {
+            context.contentResolver.persistedUriPermissions.forEach {
+                runCatching { context.contentResolver.releasePersistableUriPermission(it.uri, FLAGS) }
+            }
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        }
+
         /** The remembered folder, or null when none was picked or access was lost. */
         fun remembered(context: Context): Uri? {
             val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

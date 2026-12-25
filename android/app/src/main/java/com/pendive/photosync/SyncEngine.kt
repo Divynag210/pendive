@@ -4,9 +4,9 @@ import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
 
 data class SyncProgress(
     val total: Int,
@@ -46,7 +46,7 @@ object SyncEngine {
         val folders = mutableMapOf<String, Pair<String, MutableMap<String, DriveFolder.Entry>>>()
 
         for (item in items) {
-            coroutineContext.ensureActive()
+            currentCoroutineContext().ensureActive()
             progress = progress.copy(current = item)
             onProgress(progress)
 

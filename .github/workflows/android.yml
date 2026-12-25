@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [main]
+    branches: [main, android-17]
     paths:
       - 'android/**'
       - '.github/workflows/android.yml'
@@ -23,13 +23,44 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '11'
+          java-version: '21'
 
-      - name: Test and build APK
-        run: ./gradlew --console=plain testDebugUnitTest assembleDebug
+      - name: Test, lint and build
+        shell: bash # stops on the first failing command, including in pipes
+        run: |
+          ./gradlew --console=plain testDebugUnitTest lintRelease assembleDebug bundleRelease 2>&1 | tee build.log
+
+      # Puts the reason on the run's summary page.
+      - name: Show why it failed
+        if: failure()
+        shell: bash
+        run: |
+          grep -E '^e: |error:|Error:|What went wrong|^> |FAILED' build.log | head -n 30 |
+            while read -r line; do echo "::error::$line"; done
+
+      - name: Check the APK against the privacy policy and Android rules
+        shell: bash
+        run: |
+          TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          PERMISSIONS=$("$TOOLS/aapt2" dump permissions "$APK")
+          if echo "$PERMISSIONS" | grep -q 'android.permission.INTERNET'; then
+            echo '::error::The app must not have internet access'
+            exit 1
+          fi
+          echo "::notice::Permissions: $(echo "$PERMISSIONS" | grep uses-permission | grep -o "'[^']*'" | tr -d "'" | tr '\n' ' ')"
+          "$TOOLS/zipalign" -c -P 16 4 "$APK"
+          echo "::notice::16 KB page alignment passed"
+          echo "::notice::$("$TOOLS/aapt2" dump badging "$APK" | grep -E '^(package:|targetSdkVersion)' | tr '\n' ' ')"
 
       - uses: actions/upload-artifact@v6
         with:
           name: PhotoSync-android-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: PhotoSync-android-release-unsigned
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error

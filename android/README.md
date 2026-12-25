@@ -1,48 +1,45 @@
 # PhotoSync for Android
 
-Copies the photos and videos taken between two dates to a pendrive.
+Copies the photos and videos taken between two dates to a pendrive. Built for Android 17,
+runs on Android 8.0 and later.
 
-## Install
+[Privacy policy](privacy/PRIVACY.md) · [Publishing on Google Play](PLAY_STORE.md)
 
-1. Build the APK (below) and send `app-debug.apk` to the phone.
-2. Open it on the phone and allow installing from that source.
-3. Plug in a pendrive with a USB-C (or OTG adapter) connection, formatted exFAT or FAT32.
+## Get the app
 
-Needs Android 8.0 or later.
+Open the latest **Android build** run under the repository's *Actions* tab:
+
+- `PhotoSync-android-apk`: unzip and install `app-debug.apk` on your phone.
+- `PhotoSync-android-release-unsigned`: the Play Store bundle, which you must sign first.
+
+Each GitHub build of the APK is signed with a new debug key, so uninstall the previous
+PhotoSync before installing one; otherwise the phone reports that the app was not installed.
 
 ## Use
 
-1. Tap **Allow photo access** and choose **Allow all**.
-2. Pick the dates, using a shortcut or by tapping the From and To tiles.
-3. Tap **Choose pendrive folder** and select the drive. If Android will not let you use the
-   drive's top level, create a folder there and select that.
-4. Tap **Sync**. Keep the app open until the tick appears.
+1. Read the notice and tap **Agree and continue**.
+2. Tap **Allow photo access** and choose to allow all, or only some photos.
+3. Pick the dates, using a shortcut or by tapping the From and To tiles.
+4. Plug in a pendrive (exFAT or FAT32), tap **Choose pendrive folder** and select it. If
+   Android will not let you use the drive's top level, create a folder there and select that.
+5. Tap **Sync**. Keep the app open until the tick appears.
 
 Files go to `PhotoSync/yyyy-MM-dd/`. Syncing again copies only what is missing, and nothing is
 deleted from the phone.
 
-## Build on GitHub
+## Build
 
-The **Android build** workflow tests the app and builds the APK after each Android change.
-Download `PhotoSync-android-apk` under *Artifacts* on the run's page and unzip it.
-
-Each GitHub build is signed with a new debug key, so uninstall the previous PhotoSync before
-installing one; otherwise the phone reports that the app was not installed.
-
-## Build on your PC
-
-Needs JDK 11 and the Android SDK (platform 32).
+GitHub builds this after each Android change. To build on your own PC you need JDK 17 or
+later and the Android SDK for API 37:
 
 ```powershell
 cd android
-.\gradlew.bat testDebugUnitTest assembleDebug
+.\gradlew.bat testDebugUnitTest lintRelease assembleDebug
 ```
-
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. It is signed with a debug
-key: fine for your own phone, not for the Play Store, which also requires a newer target SDK.
 
 ## Limits
 
 - Photos that exist only in cloud storage (removed from the phone) are not copied.
 - FAT32 drives cannot hold files over 4 GB.
 - Copying pauses or stops if the app is left in the background. Run it again to continue.
+- Copies are not encrypted and keep the location saved in your photos.

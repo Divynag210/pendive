@@ -1,16 +1,15 @@
 package com.pendive.photosync
 
-import android.Manifest
 import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
+import androidx.exifinterface.media.ExifInterface
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 
@@ -24,17 +23,13 @@ data class MediaItem(
 )
 
 object MediaLibrary {
-    /** Permissions to ask for. Only the first one is required. */
-    val permissions: Array<String> =
-        if (Build.VERSION.SDK_INT >= 29) {
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.ACCESS_MEDIA_LOCATION)
-        } else {
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
+    val permissions: Array<String> get() = Access.toRequest(Build.VERSION.SDK_INT).toTypedArray()
 
-    fun hasAccess(context: Context): Boolean =
-        context.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) ==
-            PackageManager.PERMISSION_GRANTED
+    private fun isGranted(context: Context, permission: String): Boolean =
+        context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    fun accessLevel(context: Context): AccessLevel =
+        Access.level(Build.VERSION.SDK_INT) { isGranted(context, it) }
 
     /** Photos (and optionally videos) taken within the span, oldest first. */
     fun query(context: Context, span: DaySpan, includeVideos: Boolean): List<MediaItem> {
@@ -115,10 +110,7 @@ object MediaLibrary {
     /** Opens the untouched file, including location data when allowed. */
     fun open(context: Context, item: MediaItem): InputStream {
         var uri = item.uri
-        if (Build.VERSION.SDK_INT >= 29 &&
-            context.checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
+        if (Build.VERSION.SDK_INT >= 29 && isGranted(context, Access.LOCATION)) {
             uri = MediaStore.setRequireOriginal(uri)
         }
         return context.contentResolver.openInputStream(uri) ?: error("The file could not be opened")
@@ -129,6 +121,12 @@ object MediaLibrary {
     }
 
     fun cachedThumbnail(item: MediaItem): Bitmap? = thumbnails.get(item.uri.toString())
+
+    /** Drops everything remembered about the library. */
+    fun forget() {
+        thumbnails.evictAll()
+        embeddedDates.clear()
+    }
 
     @Suppress("DEPRECATION") // The older calls are needed below Android 10.
     fun loadThumbnail(context: Context, item: MediaItem): Bitmap? {
