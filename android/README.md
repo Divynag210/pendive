@@ -21,7 +21,15 @@ Needs Android 8.0 or later.
 Files go to `PhotoSync/yyyy-MM-dd/`. Syncing again copies only what is missing, and nothing is
 deleted from the phone.
 
-## Build
+## Build on GitHub
+
+The **Android build** workflow tests the app and builds the APK after each Android change.
+Download `PhotoSync-android-apk` under *Artifacts* on the run's page and unzip it.
+
+Each GitHub build is signed with a new debug key, so uninstall the previous PhotoSync before
+installing one; otherwise the phone reports that the app was not installed.
+
+## Build on your PC
 
 Needs JDK 11 and the Android SDK (platform 32).
 
