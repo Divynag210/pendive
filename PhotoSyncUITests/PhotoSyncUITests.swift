@@ -50,8 +50,25 @@ final class PhotoSyncUITests: XCTestCase {
 
     @MainActor
     private func waitForSyncButton(_ button: XCUIElement) {
-        let ready = expectation(for: NSPredicate(format: "label BEGINSWITH 'Sync '"), evaluatedWith: button)
-        wait(for: [ready], timeout: 90)
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label BEGINSWITH 'Sync '"), object: button
+        )
+        if XCTWaiter().wait(for: [ready], timeout: 90) != .completed {
+            keepScreenshot("stuck")
+            XCTFail(describeScreen(button))
+        }
+    }
+
+    /// What was on screen, so a failed run can be understood from its log alone.
+    @MainActor
+    private func describeScreen(_ button: XCUIElement) -> String {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let texts = XCUIApplication().staticTexts.allElementsBoundByIndex.map { $0.label }
+        let prompts = system.alerts.buttons.allElementsBoundByIndex.map { $0.label }
+        let report = "Stuck with the button showing '\(button.label)'. "
+            + "App texts: \(texts.joined(separator: " | ")). "
+            + "System prompt buttons: \(prompts.joined(separator: " | "))"
+        return report.replacingOccurrences(of: "\n", with: " ")
     }
 
     @MainActor
