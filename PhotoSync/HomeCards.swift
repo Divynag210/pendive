@@ -101,9 +101,10 @@ struct DatesCard: View {
 
             if !found.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 8) {
+                    // Not lazy, so the row is as tall as its text needs at any text size.
+                    HStack(alignment: .top, spacing: 8) {
                         ForEach(found.prefix(24), id: \.localIdentifier) { asset in
-                            Thumbnail(asset: asset, side: 76)
+                            DatedThumbnail(asset: asset, side: 76)
                         }
                         if found.count > 24 {
                             Text("+\(found.count - 24)")
@@ -114,7 +115,6 @@ struct DatesCard: View {
                         }
                     }
                 }
-                .frame(height: 76)
             }
         } else {
             ProgressView().frame(maxWidth: .infinity)
@@ -189,6 +189,32 @@ struct Thumbnail: View {
     }
 }
 
+/// A preview with the time and day it was taken underneath.
+struct DatedThumbnail: View {
+    let asset: PHAsset
+    let side: CGFloat
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Thumbnail(asset: asset, side: side)
+            if let taken = asset.creationDate {
+                VStack(spacing: 0) {
+                    // Follows the phone's own 12 or 24 hour setting.
+                    Text(taken.formatted(date: .omitted, time: .shortened))
+                        .font(.caption.weight(.semibold))
+                        .accessibilityIdentifier("takenAt")
+                    Text(taken.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            }
+        }
+        .frame(width: side)
+    }
+}
+
 struct DriveCard: View {
     let drive: DriveInfo?
     let choose: () -> Void
@@ -257,7 +283,7 @@ struct SyncingCard: View {
                 .frame(width: 200, height: 200)
 
                 if let asset = progress?.current {
-                    Thumbnail(asset: asset, side: 64)
+                    DatedThumbnail(asset: asset, side: 76)
                 }
                 Text("\(progress?.copied ?? 0) copied · \(progress?.skipped ?? 0) already there")
                     .font(.subheadline)

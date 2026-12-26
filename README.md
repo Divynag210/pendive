@@ -8,6 +8,7 @@ Copies the photos and videos taken between two dates to a pendrive, on iPhone an
 ## What it does
 
 - Pick dates with one tap (Today, Last 7 days, This month, Last month) or on a calendar.
+- Previews show the time and day each photo or video was taken.
 - Pick a folder on the pendrive once; the app remembers it.
 - Files are copied to `PhotoSync/yyyy-MM-dd/` on the drive.
 - Syncing again only copies what is missing. Nothing is deleted from the device or the drive.

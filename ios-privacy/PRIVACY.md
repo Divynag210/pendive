@@ -11,8 +11,8 @@ networking code, account, ads or tracking. The developer receives nothing.
 ## What the app reads, and why
 
 - **Photos and videos**: to show and copy the ones taken within the dates you pick.
-- **File names, types and capture dates**: to filter by date, to name the copies and to skip
-  files already on the drive.
+- **File names, types and capture dates and times**: to filter by date, to show when each was
+  taken, to name the copies and to skip files already on the drive.
 - **Location and other details saved inside photos and videos**: kept in the copies, so that
   they are true copies of your originals. The app does not read your current location.
 - **The folder you choose**: to write the copies, to check what is already there and to show

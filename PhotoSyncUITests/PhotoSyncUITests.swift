@@ -23,6 +23,10 @@ final class PhotoSyncUITests: XCTestCase {
         allowPhotosIfAsked(action)
 
         waitForSyncButton(action)
+        XCTAssertTrue(
+            app.staticTexts["takenAt"].firstMatch.waitForExistence(timeout: 30),
+            "The previews do not show when the photos were taken"
+        )
         keepScreenshot("2-dates-and-drive")
         action.tap()
         XCTAssertTrue(app.staticTexts["Sync complete"].waitForExistence(timeout: 120), "Sync did not finish")
