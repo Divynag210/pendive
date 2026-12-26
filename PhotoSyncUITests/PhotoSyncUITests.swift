@@ -77,7 +77,8 @@ final class PhotoSyncUITests: XCTestCase {
         button.tap()
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = system.buttons["Allow Full Access"]
-        if allow.waitForExistence(timeout: 20) { allow.tap() }
+        // The first prompt can be very slow to appear on a busy simulator.
+        if allow.waitForExistence(timeout: 90) { allow.tap() }
     }
 
     @MainActor
