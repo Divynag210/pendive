@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Named explicitly, so a new macOS image does not change the build unannounced.
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
