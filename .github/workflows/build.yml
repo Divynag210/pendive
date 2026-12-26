@@ -14,8 +14,9 @@ permissions:
 
 jobs:
   build:
-    # Named explicitly, so a new macOS image does not change the build unannounced.
-    runs-on: macos-26
+    # The Intel runner: jobs for GitHub's Apple-silicon Macs have often been dropped
+    # for lack of capacity. The app is still built for real (arm64) devices.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
