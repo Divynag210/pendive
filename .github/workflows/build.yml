@@ -18,7 +18,7 @@ jobs:
     # for lack of capacity. The app is still built for real (arm64) devices.
     runs-on: macos-26-intel
     # The simulators are slow on the Intel runner.
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
 
@@ -90,9 +90,22 @@ jobs:
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl addmedia "$UDID" sample/*.jpg
-            STATUS=0
-            xcodebuild test -project PhotoSync.xcodeproj -scheme PhotoSyncUITests \
-              -destination "id=$UDID" -resultBundlePath "$DEVICE.xcresult" 2>&1 | tee build.log || STATUS=$?
+            for ATTEMPT in 1 2; do
+              STATUS=0
+              rm -rf "$DEVICE.xcresult"
+              xcodebuild test -project PhotoSync.xcodeproj -scheme PhotoSyncUITests \
+                -destination "id=$UDID" -resultBundlePath "$DEVICE.xcresult" 2>&1 | tee build.log || STATUS=$?
+              # A slow simulator is sometimes not ready for UI testing, so the app never
+              # starts. Only that case is tried again; real test failures are not.
+              if [ "$STATUS" -eq 0 ] || [ "$ATTEMPT" -eq 2 ] \
+                || ! grep -q 'failed to initialize for UI testing' build.log; then
+                break
+              fi
+              echo "::warning::The $DEVICE simulator was not ready; restarted it for a second try"
+              xcrun simctl shutdown "$UDID" || true
+              xcrun simctl boot "$UDID"
+              xcrun simctl bootstatus "$UDID" -b
+            done
             xcrun xcresulttool export attachments --path "$DEVICE.xcresult" \
               --output-path "screenshots/$DEVICE" || true
             if [ "$STATUS" -ne 0 ]; then
@@ -115,6 +128,9 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          REASON=$(grep -E 'error:|error: -\[|Testing failed|Failing tests|BUILD FAILED|Assertion Failure' build.log | sort -u | head -n 30 || true)
+          # The reason is often on the lines under "Testing failed:".
+          REASON=$({ grep -A3 'Testing failed:' build.log
+            grep -E 'error:|Failing tests|BUILD FAILED|Assertion Failure' build.log | sort -u
+          } | head -n 30 || true)
           REASON=${REASON//'%'/'%25'}
           echo "::error::${REASON//$'\n'/%0A}"
