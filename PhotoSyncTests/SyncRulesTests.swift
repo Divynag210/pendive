@@ -24,6 +24,19 @@ final class SyncRulesTests: XCTestCase {
         XCTAssertEqual(span.end, date(10))
     }
 
+    func testPresets() {
+        let week = DatePreset.last7Days.range(today: date(10, hour: 15), calendar: calendar)
+        XCTAssertEqual(week.from, date(4))
+        XCTAssertEqual(week.to, date(10))
+
+        let month = DatePreset.thisMonth.range(today: date(10), calendar: calendar)
+        XCTAssertEqual(month.from, date(1))
+
+        let previous = DatePreset.lastMonth.range(today: date(31), calendar: calendar)
+        XCTAssertEqual(previous.from, calendar.date(from: DateComponents(year: 2026, month: 2, day: 1)))
+        XCTAssertEqual(previous.to, calendar.date(from: DateComponents(year: 2026, month: 2, day: 28)))
+    }
+
     func testDayFolder() {
         let folder = FileNaming.dayFolder(for: date(5, hour: 23), timeZone: calendar.timeZone)
         XCTAssertEqual(folder, "2026-03-05")

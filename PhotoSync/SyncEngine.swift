@@ -5,6 +5,7 @@ struct SyncProgress {
     var done = 0
     var copied = 0
     var skipped = 0
+    var current: PHAsset?
     var failures: [String] = []
 }
 
@@ -25,6 +26,16 @@ enum SyncError: LocalizedError {
 enum SyncEngine {
     static let rootFolderName = "PhotoSync"
 
+    /// Photos pass through here on their way to the drive.
+    private static var exportsFolder: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("exports", isDirectory: true)
+    }
+
+    /// Removes anything a crash or a force quit left behind.
+    static func clearExports() {
+        try? FileManager.default.removeItem(at: exportsFolder)
+    }
+
     /// Copies every file of every asset into PhotoSync/yyyy-MM-dd/ on the drive.
     /// Runs off the main thread. Files already there are left alone.
     static func run(
@@ -34,6 +45,9 @@ enum SyncEngine {
     ) async throws {
         let fileManager = FileManager.default
         let root = destination.appendingPathComponent(rootFolderName, isDirectory: true)
+        try fileManager.createDirectory(at: exportsFolder, withIntermediateDirectories: true)
+        defer { clearExports() }
+
         var progress = SyncProgress(total: assets.count)
         await onProgress(progress)
 
@@ -42,6 +56,8 @@ enum SyncEngine {
             guard (try? destination.checkResourceIsReachable()) == true else {
                 throw SyncError.driveUnavailable
             }
+            progress.current = asset
+            await onProgress(progress)
 
             let date = asset.creationDate ?? Date()
             let folder = root.appendingPathComponent(FileNaming.dayFolder(for: date), isDirectory: true)
@@ -58,9 +74,8 @@ enum SyncEngine {
                 let target = folder.appendingPathComponent(file.name)
                 if fileManager.fileExists(atPath: target.path) { continue }
 
-                // Export to the phone first, then copy to the drive.
-                let temporary = fileManager.temporaryDirectory
-                    .appendingPathComponent(UUID().uuidString)
+                // Export to the device first, then copy to the drive.
+                let temporary = exportsFolder.appendingPathComponent(UUID().uuidString)
                 defer { try? fileManager.removeItem(at: temporary) }
 
                 do {

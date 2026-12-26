@@ -1,4 +1,6 @@
 import Photos
+import PhotosUI
+import UIKit
 
 enum PhotoLibrary {
     static func requestAccess() async -> PHAuthorizationStatus {
@@ -25,6 +27,38 @@ enum PhotoLibrary {
             }
         }
         return result
+    }
+
+    /// A small preview for the screen.
+    static func thumbnail(for asset: PHAsset, pixels: CGFloat) async -> UIImage? {
+        let options = PHImageRequestOptions()
+        // This mode calls back exactly once.
+        options.deliveryMode = .highQualityFormat
+        options.resizeMode = .fast
+        options.isNetworkAccessAllowed = true
+        return await withCheckedContinuation { continuation in
+            PHImageManager.default().requestImage(
+                for: asset,
+                targetSize: CGSize(width: pixels, height: pixels),
+                contentMode: .aspectFill,
+                options: options
+            ) { image, _ in
+                continuation.resume(returning: image)
+            }
+        }
+    }
+
+    /// Lets someone who shared only some photos change which ones.
+    @MainActor
+    static func chooseMorePhotos(then done: @escaping @MainActor () -> Void) {
+        let window = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first { $0.isKeyWindow }
+        guard let root = window?.rootViewController else { return }
+        PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: root) { _ in
+            Task { @MainActor in done() }
+        }
     }
 
     /// The files worth keeping for one item, with the name each should have.

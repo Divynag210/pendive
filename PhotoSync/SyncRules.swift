@@ -16,6 +16,40 @@ struct DaySpan: Equatable {
     }
 }
 
+/// The one-tap date choices.
+enum DatePreset: String, CaseIterable, Identifiable {
+    case today, last7Days, thisMonth, lastMonth
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .today: return "Today"
+        case .last7Days: return "Last 7 days"
+        case .thisMonth: return "This month"
+        case .lastMonth: return "Last month"
+        }
+    }
+
+    /// First and last day, both at midnight.
+    func range(today: Date, calendar: Calendar = .current) -> (from: Date, to: Date) {
+        let day = calendar.startOfDay(for: today)
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: day))!
+        switch self {
+        case .today:
+            return (day, day)
+        case .last7Days:
+            return (calendar.date(byAdding: .day, value: -6, to: day)!, day)
+        case .thisMonth:
+            return (monthStart, day)
+        case .lastMonth:
+            let last = calendar.date(byAdding: .day, value: -1, to: monthStart)!
+            let first = calendar.date(from: calendar.dateComponents([.year, .month], from: last))!
+            return (first, last)
+        }
+    }
+}
+
 enum ResourceRole {
     /// The photo or video as it was captured.
     case original

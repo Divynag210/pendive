@@ -8,28 +8,57 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "2"
     GENERATE_INFOPLIST_FILE: YES
 
 targets:
   PhotoSync:
     type: application
     platform: iOS
-    sources: [PhotoSync]
+    sources:
+      - PhotoSync
+      # The privacy policy shown in the app is the same file that is published.
+      - path: ios-privacy/PRIVACY.md
+        buildPhase: resources
+    info:
+      path: Info/Info.plist
+      properties:
+        CFBundleDisplayName: PhotoSync
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSPhotoLibraryUsageDescription: PhotoSync reads the photos and videos taken in the dates you choose so it can copy them to your pendrive. Nothing is sent to anyone.
+        # The app has its own "Change selection" button instead of a repeated prompt.
+        PHPhotoLibraryPreventAutomaticLimitedAccessAlert: true
+        # Only hashing is used, which needs no export paperwork.
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pendive.photosync
         TARGETED_DEVICE_FAMILY: "1,2"
-        INFOPLIST_KEY_CFBundleDisplayName: PhotoSync
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: PhotoSync reads the photos in your chosen dates so it can copy them to your pendrive.
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
   PhotoSyncTests:
     type: bundle.unit-test
     platform: iOS
     sources: [PhotoSyncTests]
+    dependencies:
+      - target: PhotoSync
+
+  PhotoSyncUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PhotoSyncUITests]
     dependencies:
       - target: PhotoSync
 
@@ -41,3 +70,10 @@ schemes:
         PhotoSyncTests: [test]
     test:
       targets: [PhotoSyncTests]
+  PhotoSyncUITests:
+    build:
+      targets:
+        PhotoSync: all
+        PhotoSyncUITests: [test]
+    test:
+      targets: [PhotoSyncUITests]
